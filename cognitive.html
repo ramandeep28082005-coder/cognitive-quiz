@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>pdhle bsdk</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d0d12;
+            --card-bg: #1a1a24;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --primary-purple: #8b5cf6;
+            --primary-purple-hover: #7c3aed;
+            --border-color: #334155;
+            --option-bg: #222230;
+            --option-hover: #2d2d3f;
+            --success-bg: rgba(34, 197, 94, 0.15);
+            --success-border: #22c55e;
+            --error-bg: rgba(239, 68, 68, 0.15);
+            --error-border: #ef4444;
+            --info-bg: rgba(139, 92, 246, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .quiz-container {
+            width: 100%;
+            max-width: 850px;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 12px;
+            border-top: 5px solid var(--primary-purple);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        /* Scrollbar styling */
+        .quiz-container::-webkit-scrollbar { width: 8px; }
+        .quiz-container::-webkit-scrollbar-track { background: var(--bg-color); border-radius: 4px; }
+        .quiz-container::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+
+        h1 {
+            font-family: 'Montserrat', sans-serif;
+            text-align: center;
+            color: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 20px;
+            margin-top: 0;
+            margin-bottom: 25px;
+            font-size: 1.8em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .header-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .progress {
+            font-size: 1em;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .question {
+            font-size: 1.3em;
+            font-weight: 600;
+            margin-bottom: 25px;
+            color: #ffffff;
+        }
+
+        .options {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .options li {
+            background: var(--option-bg);
+            margin-bottom: 12px;
+            padding: 16px 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 1.1em;
+            color: var(--text-main);
+        }
+
+        .options li:hover {
+            background: var(--option-hover);
+            border-color: var(--primary-purple);
+        }
+
+        .options li.correct {
+            background: var(--success-bg);
+            color: #ffffff;
+            border-color: var(--success-border);
+            pointer-events: none;
+        }
+
+        .options li.wrong {
+            background: var(--error-bg);
+            color: #ffffff;
+            border-color: var(--error-border);
+            pointer-events: none;
+        }
+
+        .options li.disabled {
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        .explanation {
+            display: none;
+            margin-top: 20px;
+            padding: 16px 20px;
+            background: var(--info-bg);
+            border-left: 4px solid var(--primary-purple);
+            border-radius: 0 8px 8px 0;
+            font-size: 1.05em;
+            color: var(--text-main);
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .explanation .label { font-weight: 600; margin-bottom: 4px; display: block; }
+        .explanation .correct-text { color: #ffffff; font-weight: 500; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .nav-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px;
+            background: var(--primary-purple);
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 120px;
+        }
+
+        button:hover { background: var(--primary-purple-hover); }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--border-color);
+            color: var(--text-main);
+        }
+        .btn-outline:hover {
+            background: var(--option-hover);
+            border-color: var(--text-muted);
+        }
+
+        #next-btn { display: none; }
+
+        /* Results Page Styling */
+        #results-page { display: none; }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--option-bg);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-card h3 { margin: 0 0 5px 0; font-size: 2em; color: #fff; }
+        .stat-card p { margin: 0; font-size: 0.9em; color: var(--text-muted); text-transform: uppercase; }
+        
+        .stat-correct h3 { color: var(--success-border); }
+        .stat-incorrect h3 { color: var(--error-border); }
+        .stat-attempted h3 { color: var(--primary-purple); }
+
+        .question-palette {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 20px;
+            margin-bottom: 30px;
+        }
+
+        .q-node {
+            width: 35px;
+            height: 35px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.85em;
+            cursor: pointer;
+            background: var(--option-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            transition: all 0.2s;
+        }
+
+        .q-node:hover { filter: brightness(1.2); border-color: var(--text-main); }
+        .q-node.correct { background: var(--success-bg); border-color: var(--success-border); color: #fff; }
+        .q-node.incorrect { background: var(--error-bg); border-color: var(--error-border); color: #fff; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <h1>pdhle bsdk</h1>
+    
+    <div id="quiz-block">
+        <div class="header-nav">
+            <div class="progress" id="progress">Question 1 of 211</div>
+            <button class="btn-outline" style="flex: 0 1 auto; padding: 8px 16px; font-size: 0.9em;" onclick="showResults()">View Results</button>
+        </div>
+        <div class="question" id="question">Loading question...</div>
+        <ul class="options" id="options">
+            </ul>
+        <div class="explanation" id="explanation"></div>
+        
+        <div class="nav-buttons">
+            <button id="prev-btn" class="btn-outline" onclick="prevQuestion()">Previous</button>
+            <button id="next-btn" onclick="nextQuestion()">Next Question</button>
+        </div>
+    </div>
+
+    <div id="results-page">
+        <h2 style="text-align: center; margin-bottom: 20px;">Assessment Summary</h2>
+        
+        <div class="stats-grid">
+            <div class="stat-card stat-attempted">
+                <h3 id="stat-attempted">0</h3>
+                <p>Attempted</p>
+            </div>
+            <div class="stat-card stat-correct">
+                <h3 id="stat-correct">0</h3>
+                <p>Correct</p>
+            </div>
+            <div class="stat-card stat-incorrect">
+                <h3 id="stat-incorrect">0</h3>
+                <p>Incorrect</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="stat-unattempted" style="color: var(--text-muted);">0</h3>
+                <p>Unattempted</p>
+            </div>
+        </div>
+
+        <h3 style="margin-bottom: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Question Navigator</h3>
+        <p style="font-size: 0.9em; color: var(--text-muted);">Click any number to jump directly to that question.</p>
+        
+        <div class="question-palette" id="palette">
+            </div>
+
+        <div class="nav-buttons" style="justify-content: center;">
+            <button class="btn-outline" onclick="resumeQuiz()">Resume Quiz</button>
+            <button onclick="location.reload()">Restart Entire Quiz</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Data Format: ["Question", "Option A", "Option B", ... , CorrectIndex]
+    const quizData = [
+// --- BLOCK 1 ---
+["Which of the following is not Unstructured Data?", "Video of Graduation ceremony", "Facebook posts of your colleague", "Pictures of Office Party", "Spreadsheet containing list of Employee working from home", 3],
+["The primary purpose of Simulation is", "Predict the Future", "Explore complex systems in micro-models", "Prescribe the Optimum", "None of the above", 1],
+["Analyzing sentiments in an email can be best addressed by", "Natural Language Processing", "Speech Processing", "Image Processing", "Smell Processing", 0],
+["K-Means Clustering algorithm belongs to the class of", "Supervised Learning", "Deep Learning", "Unsupervised Learning", "None of the above", 2],
+["Customer segmentation helps you", "Look at customer traits in smaller chunks", "Identify common patterns for each cluster", "Determine action plans specific to the cluster", "All of the above", 3],
+["First Computer to defeat world champion in Chess?", "Watson", "IBM Debater", "Deep Blue", 2],
+["Which of the following is not the best practice in ML Engineering?", "Don't be afraid to launch a product without machine learning", "Choose machine learning over complex heuristics", "Consider learned features over directly observable features", "Start with simple interpretable model", 2],
+["The technique for determining whether a computer could demonstrate artificial intelligence", "Turing Test", "Algorithm", "Boolean Algebra", "Logarithm", 0],
+["Which of the subset order is correct?", "AI > ML > NN > DL", "AI > NN > ML > DL", "AI > DL > ML > NN", "AI > DL > NN > ML", 0],
+["Which problem can be posed as a supervised learning problem?", "Self Driving Car", "Recommendation Engine", "Face Recognition", "All of the Above", 3],
+["Which of the following is an example of Structured Data?", "YouTube video", "Voice recording", "Employee salary table in Excel", "Photograph", 2],
+["Which technology is primarily used to understand human language?", "Computer Vision", "NLP", "Robotics", "Reinforcement Learning", 1],
+["Which of the following is an example of Unstructured Data?", "Customer database table", "Attendance spreadsheet", "Instagram image post", "Inventory record", 2],
+["The main purpose of Customer Segmentation is:", "Increase storage", "Divide customers into groups", "Reduce employees", "Improve hardware", 1],
+["Which Machine Learning category does K-Means belong to?", "Supervised Learning", "Reinforcement Learning", "Unsupervised Learning", "Deep Learning", 2],
+["Which of the following is a Cognitive Enterprise characteristic?", "Manual decisions only", "Data-driven decisions", "Paper-based workflow", "No automation", 1],
+["Fraud detection in banking is an example of:", "Cognitive Application", "Spreadsheet Processing", "Manual Auditing", "File Compression", 0],
+["Sentiment Analysis is mainly used to determine:", "Image quality", "Customer emotions and opinions", "Database size", "Network speed", 1],
+["Which technology is most useful for analyzing images?", "NLP", "Speech Recognition", "Computer Vision", "Clustering", 2],
+["Which of the following is NOT a benefit of Cognitive Enterprises?", "Better decisions", "Faster response time", "Increased manual work", "Improved customer experience", 2],
+["Simulation is useful because it:", "Guarantees the future", "Tests different scenarios safely", "Eliminates uncertainty", "Replaces managers", 1],
+["Which is a common application of NLP?", "Face Recognition", "Email Sentiment Analysis", "Image Compression", "Video Rendering", 1],
+["Customer segmentation generally uses:", "Clustering algorithms", "Sorting algorithms", "Encryption algorithms", "Compression algorithms", 0],
+["Which of the following is a digital platform?", "Amazon", "Netflix", "Uber", "All of the above", 3],
+["A Cognitive Decision System primarily helps in:", "Data destruction", "Intelligent decision making", "Hardware manufacturing", "Network cabling", 1],
+["Which of the following is NOT Machine Learning?", "K-Means", "Decision Tree", "Linear Regression", "Microsoft Word", 3],
+["Which data type forms the majority of organizational data today?", "Structured Data", "Numerical Data", "Unstructured Data", "Binary Data", 2],
+["Which component learns patterns from historical data?", "Machine Learning Engine", "Keyboard", "Printer", "Monitor", 0],
+["Recommendation systems used by Netflix and Amazon are examples of:", "Cognitive Applications", "Networking Tools", "Operating Systems", "Antivirus Programs", 0],
+["The foundation of every Cognitive Enterprise is:", "Data", "Hardware", "Buildings", "Employees", 0],
+["Which IBM system defeated Garry Kasparov in Chess?", "Watson", "Deep Blue", "IBM Debater", "AlphaGo", 1],
+["IBM Watson became famous for winning:", "Chess", "Poker", "Jeopardy!", "Go", 2],
+["IBM Project Debater was designed to:", "Play Chess", "Drive Cars", "Debate Humans", "Translate Languages", 2],
+["Who proposed the Turing Test?", "Alan Turing", "John McCarthy", "Geoffrey Hinton", "Marvin Minsky", 0],
+["The purpose of the Turing Test is to determine:", "Processing speed", "Machine intelligence", "Memory capacity", "Network performance", 1],
+["Which field aims to make machines exhibit human-like intelligence?", "Networking", "Database Systems", "Artificial Intelligence", "Operating Systems", 2],
+["Deep Learning is based on:", "Decision Tables", "Neural Networks", "Databases", "Operating Systems", 1],
+["Machine Learning is a subset of:", "Networking", "Artificial Intelligence", "Databases", "Cybersecurity", 1],
+["In supervised learning, the training data contains:", "No labels", "Labels or target values", "Images only", "Text only", 1],
+["Customer segmentation is usually an example of:", "Supervised Learning", "Unsupervised Learning", "Reinforcement Learning", "Deep Learning", 1],
+["Which algorithm is commonly used for clustering?", "Decision Tree", "K-Means", "Logistic Regression", "Linear Regression", 1],
+["A recommended ML practice is:", "Start with the most complex model", "Start with a simple interpretable model", "Ignore data quality", "Use deep learning for everything", 1],
+["Which is NOT a good ML engineering practice?", "Evaluate model performance", "Use unnecessary complexity", "Understand data first", "Validate results", 1],
+["A Cognitive System is expected to:", "Learn from experience", "Reason using data", "Improve decisions", "All of the above", 3],
+["Which technology is most associated with Cognitive Systems?", "Artificial Intelligence", "Fax Machine", "Typewriter", "Scanner", 0],
+["Face Recognition can be treated as:", "Supervised Learning", "Unsupervised Learning", "Clustering", "Simulation", 0],
+
+// --- BLOCK 2 ---
+["1. Estimating number of hotel room bookings in next 6 months. 2. Estimating total sales in next 3 years of an insurance company. 3. Estimating number of calls for the next one week. Which of the above is an example of a Time Series problem?", "Only 3", "1 and 2", "1, 2 and 3", "None of the above", 2],
+["Which of the following can't be a component of a Time Series model?", "Seasonal", "Trend", "Noise", "None of the above", 3],
+["Non-Stationary Time Series model can be done using", "AR", "MA", "ARIMA", "ARMA", 2],
+["Which distribution has Probability Density Function for discrete random variables?", "Poisson", "Exponential", "Uniform", "Gaussian/Normal", 0],
+["Which distribution will estimate 'time to fail' of a machine?", "Uniform", "Binomial", "Weibull", "None of the Above", 2],
+["Number of clusters are determined by", "Silhouette Coefficient", "R Square", "PCA", "None of the above", 0],
+["A Pearson correlation between two variables is zero, still they are related.", "True", "False", 0],
+["Goodness of fit for Logistic Regression can be measured by", "ROC Curves", "Confusion Matrix", "Specificity", "All (A, B, C)", 3],
+["Dendrogram is a non-hierarchical clustering method.", "True", "False", 1],
+["In practice, high multicollinearity in Logistic Regression can be defined by VIF value as", "Less than 1", "Between 5 to 10", "Between 10 to 15", "None of the above", 1],
+["Where can Mathematical Optimization be applied in store planning?", "Likelihood a customer buying Apple vs Oppo phone", "What-if I showcase Apple phones next to coffee shops", "Store rebates for each brand to maximize profit", "Whether Samsung XX is in mature life cycle", 2],
+["Where can Discrete Event Simulation be applied in supply chain planning?", "Location of a new DC for next 20 years", "Supply chain is complex and demand has high variability", "Truck allocation across supply chain", "Inventory stock at each DC", 1],
+["Components of Mathematical Optimization Model are", "Objective Function", "Decision Variables", "Constraints", "All of the above", 3],
+["Which search algorithm is recommended when all decision variables are integers and objective function and constraints are linear?", "Simplex", "Integer Point", "Branch and Cut", "Quasi-Newton", 2],
+["Which are discrete events in Port Operations Simulation?", "Ship arrives and waits in queue", "Dock gets freed and ship docks", "Ship leaves dock and port", "All of the above", 3],
+["Predictive Analytics is mainly used to", "Store data", "Forecast future outcomes", "Delete records", "Encrypt data", 1],
+["Sales forecasting is an example of", "Predictive Analytics", "Prescriptive Analytics", "Descriptive Analytics", "Clustering", 0],
+["Which is NOT a Time Series application?", "Stock price prediction", "Weather forecasting", "Customer segmentation", "Demand forecasting", 2],
+["Trend in Time Series refers to", "Long-term movement", "Random fluctuations", "Seasonal effect", "Noise", 0],
+["Seasonal Component refers to", "Long-term growth", "Repeating pattern over time", "Random variation", "Classification", 1],
+["Noise in Time Series means", "Predictable behavior", "Random variation", "Seasonal variation", "Trend", 1],
+["AR stands for", "Auto Regression", "Average Regression", "Auto Ranking", "Artificial Regression", 0],
+["MA stands for", "Moving Average", "Mean Analysis", "Mathematical Average", "Model Assessment", 0],
+["ARIMA stands for", "Auto Regression Integrated Moving Average", "Auto Regression Internal Model Analysis", "Average Regression Integrated Mean Analysis", "None", 0],
+["Poisson Distribution is commonly used for", "Number of arrivals", "Height measurement", "Temperature prediction", "Income estimation", 0],
+["Normal Distribution is also called", "Gaussian Distribution", "Weibull Distribution", "Binomial Distribution", "Poisson Distribution", 0],
+["Weibull Distribution is mostly used in", "Reliability Engineering", "Clustering", "Classification", "Optimization", 0],
+["Classification is used when output is", "Categories", "Continuous values", "Images only", "Text only", 0],
+["Email Spam Detection is an example of", "Classification", "Clustering", "Simulation", "Optimization", 0],
+["Logistic Regression is mainly used for", "Classification", "Clustering", "Simulation", "Forecasting", 0],
+["ROC Curve stands for", "Receiver Operating Characteristic", "Rate of Classification", "Regression Operating Curve", "Ranking Output Curve", 0],
+["Confusion Matrix is used to evaluate", "Classification Models", "Clustering Models", "Optimization Models", "Simulation Models", 0],
+["Specificity measures", "True Negative Rate", "True Positive Rate", "Accuracy", "Error Rate", 0],
+["Multicollinearity refers to", "Correlation among independent variables", "Correlation between output classes", "Correlation in clustering", "Correlation in optimization", 0],
+["VIF stands for", "Variance Inflation Factor", "Variable Importance Factor", "Variable Inflation Function", "Variance Information Factor", 0],
+["K-Means is a", "Classification Algorithm", "Clustering Algorithm", "Optimization Algorithm", "Forecasting Algorithm", 1],
+["Clustering belongs to", "Supervised Learning", "Unsupervised Learning", "Reinforcement Learning", "Deep Learning", 1],
+["Dendrogram is used in", "Hierarchical Clustering", "Regression", "Forecasting", "Optimization", 0],
+["Silhouette Coefficient helps determine", "Number of clusters", "Forecast accuracy", "Correlation", "Optimization score", 0],
+["Customer Segmentation is commonly done using", "Clustering", "Sorting", "Encryption", "Simulation", 0],
+["PCA is mainly used for", "Dimensionality Reduction", "Classification", "Simulation", "Forecasting", 0],
+["Prescriptive Analytics answers", "What happened?", "What will happen?", "What should we do?", "Why did it happen?", 2],
+["Mathematical Optimization aims to", "Maximize or minimize objective function", "Store data", "Forecast demand", "Cluster customers", 0],
+["Objective Function represents", "Goal to optimize", "Constraint", "Dataset", "Forecast", 0],
+["Decision Variables represent", "Choices under control", "Outcomes", "Data tables", "Random variables", 0],
+["Constraints represent", "Restrictions on decisions", "Forecasts", "Customer segments", "Trends", 0],
+["Simplex Algorithm is mainly used for", "Linear Programming", "Clustering", "Classification", "Forecasting", 0],
+["Branch and Cut is used for", "Integer Programming", "Classification", "Clustering", "Simulation", 0],
+["Discrete Event Simulation models", "Events occurring at specific times", "Continuous variables only", "Clustering only", "Classification only", 0],
+["Queueing systems are commonly analyzed using", "Simulation", "Classification", "Clustering", "Regression", 0],
+["Port Operations Simulation studies", "Ship movement and docking events", "Customer segmentation", "Weather forecasting", "Image recognition", 0],
+["Supply Chain Simulation helps evaluate", "Complex systems under uncertainty", "Customer classes", "Image processing", "NLP", 0],
+["Which analytics type recommends actions?", "Descriptive", "Predictive", "Prescriptive", "Diagnostic", 2],
+["Which analytics type forecasts future outcomes?", "Descriptive", "Predictive", "Prescriptive", "Exploratory", 1],
+["Which analytics type summarizes past events?", "Descriptive", "Predictive", "Prescriptive", "Optimization", 0],
+
+// --- BLOCK 3 ---
+["TF-IDF vectors capture", "The position of words in a document", "The importance of terms in a document", "The positioning of a document in a term space", "None of the above", 1],
+["Tonal languages", "Contain tone in text", "Have words with different meanings based on tone", "Have linguistic tones", "None of the above", 1],
+["Representation of language", "Means representing a document", "Understanding a document", "Is computationally challenging", "All of the above", 3],
+["The Naïve Bayes Classifier is naïve because", "It does not work", "It assumes words are dependent on each other", "It assumes words are independent of each other", "It is inefficient", 2],
+["An Ontology is a", "Dictionary", "Thesaurus", "Representation of domain knowledge", "Representation of parts of speech", 2],
+["In which type of plot do we see both frequency and time components for a speech signal?", "Time Domain", "Frequency Domain", "Spectrogram", "None of the above", 2],
+["A signal can be reconstructed only if", "Sampling Frequency = Nyquist Rate", "Sampling Frequency > Nyquist Rate", "Sampling Frequency < Nyquist Rate", 1],
+["When voice samples are collected and noise is injected later to simulate noisy environment, it leads to an effect called", "Lombard Effect", "Aliasing", "None of the Above", 2],
+["Which factors are considered when building an ASR?", "Accent", "Device", "Environment", "All of the above", 3],
+["For N = 30, I = 3, S = 2, the WER would be", "16.66%", "20%", "26%", "None of the above", 0],
+["What class of image recognition solutions helps identify several cars in a street picture at a pixel level?", "Classification", "Localization", "Object Detection", "Instance Segmentation", 3],
+["A malignant vs benign tumor model predicts 20 tumors as malignant. 12 are truly malignant and 8 are benign. Which metric is 60%?", "Precision", "Recall", 0],
+["Which of the following data are useful while building a recommendation system?", "Product Description", "Product Price", "Purchase History", "All of the Above", 3],
+["A video analytics solution processes each frame independently in 160 ms. Input video comes at 25 fps. How many parallel threads are needed?", "1", "2", "4", "8", 2],
+["What does OCR help recognize?", "Colors", "Text", "Shapes", "Location", 1],
+["NLP stands for", "Natural Language Processing", "Neural Learning Process", "Natural Logic Processing", "Neural Language Prediction", 0],
+["Sentiment Analysis is primarily used to identify", "Emotions in text", "Objects in images", "Sound frequencies", "Video quality", 0],
+["Which NLP task converts text from one language to another?", "Tokenization", "Translation", "Parsing", "OCR", 1],
+["Tokenization means", "Splitting text into smaller units", "Removing images", "Compressing files", "Encrypting text", 0],
+["Stop words are", "Frequently occurring words with little meaning", "Important keywords", "Named entities", "Numbers", 0],
+["Which of the following is a stop word?", "Artificial", "Learning", "The", "Analytics", 2],
+["Stemming is used to", "Convert speech to text", "Reduce words to root form", "Detect objects", "Improve image quality", 1],
+["Which NLP technique identifies names of people and organizations?", "Named Entity Recognition", "OCR", "POS Tagging", "Clustering", 0],
+["Bag of Words primarily represents", "Grammar", "Word Frequency", "Pronunciation", "Sentiment", 1],
+["TF in TF-IDF stands for", "Text Frequency", "Term Frequency", "Total Frequency", "Topic Frequency", 1],
+["IDF stands for", "Inverse Document Frequency", "Indexed Data Frequency", "Internal Document Format", "Intelligent Data Function", 0],
+["Which classifier is popular for text classification?", "Naïve Bayes", "K-Means", "PCA", "ARIMA", 0],
+["Chatbots mainly use", "NLP", "Computer Vision", "OCR", "Simulation", 0],
+["Speech Recognition converts", "Speech to Text", "Text to Image", "Image to Text", "Text to Speech", 0],
+["ASR stands for", "Automated Speech Recognition", "Automatic Speech Recognition", "Artificial Speech Recognition", "Advanced Speech Reading", 1],
+["Nyquist Rate is related to", "Sampling", "Clustering", "Classification", "OCR", 0],
+["Aliasing occurs when", "Sampling frequency is too low", "Sampling frequency is very high", "Noise is removed", "Signal is compressed", 0],
+["Which domain shows amplitude versus time?", "Time Domain", "Frequency Domain", "Spectrogram", "Histogram", 0],
+["Which domain shows frequency information only?", "Time Domain", "Frequency Domain", "OCR", "NLP", 1],
+["Word Error Rate (WER) measures", "Speech Recognition Accuracy", "Image Accuracy", "Classification Accuracy", "Video Accuracy", 0],
+["A lower WER indicates", "Better performance", "Worse performance", "More errors", "No change", 0],
+["Computer Vision deals with", "Understanding visual information", "Speech Processing", "Text Mining", "Forecasting", 0],
+["Image Classification predicts", "Object category", "Pixel boundaries", "Sound frequency", "Speech signals", 0],
+["Object Detection identifies", "Object class and location", "Only class", "Only location", "Only color", 0],
+["Localization predicts", "Bounding box of an object", "Speech signal", "Word frequency", "Sentiment", 0],
+["Instance Segmentation provides", "Pixel-level identification", "Document classification", "Speech transcription", "Clustering", 0],
+["OCR stands for", "Optical Character Recognition", "Optical Content Recognition", "Object Character Recognition", "Online Character Reading", 0],
+["OCR is commonly used for", "Reading scanned documents", "Detecting speech", "Forecasting sales", "Optimization", 0],
+["Face Recognition is an example of", "Computer Vision", "NLP", "Forecasting", "Optimization", 0],
+["Recommendation systems commonly use", "User behavior data", "Purchase history", "Product information", "All of the above", 3],
+["Precision is calculated as", "TP / (TP + FP)", "TP / (TP + FN)", "TN / (TN + FP)", "Accuracy", 0],
+["Recall is calculated as", "TP / (TP + FN)", "TP / (TP + FP)", "TN / (TN + FP)", "Accuracy", 0],
+["Which metric measures how many predicted positives are actually correct?", "Precision", "Recall", "Accuracy", "FPR", 0],
+["Which metric measures how many actual positives were correctly identified?", "Recall", "Precision", "Accuracy", "Specificity", 0],
+["Self-driving cars heavily rely on", "Computer Vision", "OCR", "TF-IDF", "ARIMA", 0],
+["Which AI field is used by Siri, Alexa and Google Assistant?", "Speech Recognition", "Optimization", "Clustering", "Simulation", 0],
+["Machine Translation is an application of", "NLP", "Computer Vision", "Forecasting", "Optimization", 0],
+["Detecting handwritten text in a scanned image is done using", "OCR", "Segmentation", "Clustering", "Regression", 0],
+["Which of the following is NOT an NLP application?", "Sentiment Analysis", "Language Translation", "Face Detection", "Chatbots", 2],
+["Which of the following is NOT a Computer Vision application?", "Face Recognition", "OCR", "Object Detection", "Sales Forecasting", 3],
+
+// --- BLOCK 4 ---
+["Which of the following is NOT a characteristic of Big Data?", "Velocity", "Value", "Veracity", "Volume", 1],
+["Signode Inc. plans to incorporate safety mechanisms in its manufacturing plants. Which is the most likely solution?", "Data Lake", "Edge Analytics", "Graph Analytics", "Dashboard", 1],
+["Apache NiFi and Flink are generally employed in which stage of a Data Platform?", "Visualization", "Security", "Ingestion", "Curation", 2],
+["Which platform simplifies analyzing buying patterns on an eCommerce platform?", "Data Lake", "Relational DB", "Data Curation", "Graph Database", 3],
+["Transaction logs from banking systems are of the type", "Structured", "Semi-Structured", "Binary", "Unstructured", 0],
+["Recommendation systems work on the premise", "People buy different products", "Same product is bought by many people", "Similar people buy similar products", "You can market to only few people", 2],
+["In User-Based Collaborative Filtering we use", "Similarity between products", "Principal Component Analysis", "Similarity between users", "Product of user and product similarities", 2],
+["Why are attributes not enough?", "Attributes not complete", "Attributes are not consistent", "Attributes are not sufficient", "All of the above", 3],
+["What is the main challenge of building recommendation systems online?", "You do not know the current inventory", "Too many customers, too few products", "Do the computation in real time for multiple customers simultaneously", "Deep neural networks need GPU", 2],
+["Which of the following is likely to be most voluminous?", "Product inventory data", "Customer purchase data", "Clickstream data", "All are very similar in volume", 2],
+["Big Data is commonly characterized by", "3 Vs", "4 Vs", "5 Vs", "6 Vs", 2],
+["Which of the following is a Big Data characteristic?", "Volume", "Velocity", "Variety", "All of the above", 3],
+["Volume refers to", "Speed of data generation", "Amount of data", "Accuracy of data", "Type of data", 1],
+["Velocity refers to", "Amount of data", "Speed at which data is generated and processed", "Quality of data", "Storage capacity", 1],
+["Variety refers to", "Different forms of data", "Data quality", "Data speed", "Data volume", 0],
+["Veracity refers to", "Trustworthiness of data", "Storage size", "Processing speed", "Compression", 0],
+["Which is an example of Structured Data?", "Banking transaction table", "Video file", "Audio recording", "Social media post", 0],
+["Which is an example of Semi-Structured Data?", "XML File", "Relational Table", "Image", "Video", 0],
+["Which is an example of Unstructured Data?", "Excel Sheet", "Database Table", "CCTV Video", "Customer Table", 2],
+["Data Engineering primarily focuses on", "Building and managing data pipelines", "Image Recognition", "NLP", "Forecasting", 0],
+["Data Ingestion means", "Collecting data from sources", "Deleting data", "Encrypting data", "Visualizing data", 0],
+["Apache NiFi is mainly used for", "Data Ingestion", "Image Classification", "NLP", "OCR", 0],
+["Apache Flink is commonly used for", "Stream Processing", "OCR", "Recommendation Systems", "Forecasting", 0],
+["Data Curation refers to", "Organizing and preparing data", "Deleting records", "Encrypting data", "Forecasting", 0],
+["A Data Lake stores", "Only structured data", "Only unstructured data", "Structured, semi-structured and unstructured data", "Only transactional data", 2],
+["Which storage system is best for highly connected data?", "Relational Database", "Graph Database", "Spreadsheet", "File System", 1],
+["Social network analysis is best suited for", "Graph Databases", "Relational Databases", "CSV Files", "Data Lakes", 0],
+["Edge Analytics means", "Processing data near its source", "Processing only in cloud", "Data backup", "Data encryption", 0],
+["Which is an example of Edge Analytics?", "Factory safety monitoring sensor", "Data warehouse", "Relational DB", "Dashboard", 0],
+["A dashboard is mainly used for", "Visualization", "Data Collection", "Data Storage", "Data Cleaning", 0],
+["Recommendation Systems aim to", "Suggest relevant items to users", "Compress data", "Build databases", "Encrypt transactions", 0],
+["Netflix recommendations are an example of", "Recommendation System", "OCR", "Optimization", "Simulation", 0],
+["Amazon product suggestions use", "Recommendation Systems", "ARIMA", "OCR", "Speech Recognition", 0],
+["Collaborative Filtering is based on", "User behavior patterns", "Weather data", "Images", "Speech signals", 0],
+["Item-Based Collaborative Filtering uses", "Similarity between items", "Similarity between users", "Clustering only", "Forecasting", 0],
+["User-Based Collaborative Filtering uses", "Similarity between users", "Similarity between products", "OCR", "Segmentation", 0],
+["Which data is most useful for recommendation systems?", "Purchase History", "Ratings", "Clickstream Data", "All of the above", 3],
+["Clickstream Data records", "User browsing activity", "Audio signals", "Inventory counts", "Payroll data", 0],
+["Which is generally largest in volume?", "Product Catalog", "Customer Details", "Clickstream Logs", "Employee Records", 2],
+["Cold Start Problem occurs when", "New user or product has little data", "System crashes", "Database is deleted", "Storage is full", 0],
+["Real-time recommendation systems require", "Fast computation", "Slow processing", "Manual analysis", "Batch processing only", 0],
+["Which database stores data in tables and rows?", "Graph Database", "Relational Database", "Data Lake", "Hadoop", 1],
+["SQL is mainly associated with", "Relational Databases", "Graph Databases", "OCR", "NLP", 0],
+["Hadoop is primarily used for", "Big Data Storage and Processing", "Speech Recognition", "OCR", "Computer Vision", 0],
+["Spark is commonly used for", "Distributed Data Processing", "OCR", "Image Segmentation", "Speech Synthesis", 0],
+["Data Platforms help organizations", "Store and process data efficiently", "Replace customers", "Eliminate databases", "Remove analytics", 0],
+["Which stage comes first in a Data Platform?", "Ingestion", "Visualization", "Analytics", "Recommendation", 0],
+["Which stage transforms raw data into usable form?", "Curation", "Visualization", "Dashboarding", "OCR", 0],
+["Which stage presents insights to business users?", "Visualization", "Ingestion", "Storage", "Collection", 0],
+["Data Engineering is often described as", "The foundation of analytics and AI", "A replacement for databases", "An NLP technique", "A Computer Vision method", 0],
+
+// --- BLOCK 5 ---
+["Bias can be used to", "Provide targeted service", "Distinguish between groups", "Discriminate against groups", "All of the above", 3],
+["The following attacks could take place on ML systems", "Ambush Attack", "Subversion Attack", "Evasion Attack", "None of the above", 2],
+["Adversarial attack examples are", "Misleading inputs to ML models", "Correct inputs to ML models", "Mistaken inputs to ML models", "None of the above", 0],
+["A non-example of trustability in AI is", "Fairness", "Transparency", "Robustness", "Differentiation", 3],
+["Harmful bias can cause", "Distort public opinion", "Provide incorrect insights", "Discriminate against people", "All of the above", 3],
+["Garages are used for", "Innovation", "Production and Implementation", "Use Case Identification", "All of the above", 3],
+["Solution Scope includes", "Target Operating Model", "Target Architecture", "Models to be Built", "All of the above", 3],
+["An AA / AI Solution includes", "Delivery Model", "Approach", "Windows of Operation", "All of the above", 3],
+["A good formulation of a use case includes", "Business Requirement", "Technical Solution", "Business Solution", "Models to be Built", 0],
+["Sources of Use Cases could be", "Cognitive Garage", "Informal Discussions", "Request for Proposal", "All of the above", 3],
+["Number of external car parts included in the solution", "20", "30", "100", "35", 3],
+["Number of internal car parts included in the solution", "0", "35", "100", "30", 2],
+["Maruti Ecco is one of the best performing models", "True", "Not Included", "False", 0],
+["Which of the following is NOT a challenge faced during implementation?", "Reflection", "Data Bias", "Slow Runtime", "All of the above", 0],
+["Severely damaged cars are classified as", "Repair", "Not Included in the Solution", "Replace", "Physical Inspection", 2],
+["Explainability in AI means", "Ability to understand model decisions", "Faster processing", "More storage", "Better graphics", 0],
+["Fairness in AI refers to", "Equal treatment of groups", "Faster algorithms", "Lower storage costs", "Better visualization", 0],
+["Transparency in AI means", "AI decisions can be understood and traced", "AI is invisible", "AI is faster", "AI requires no data", 0],
+["Robustness refers to", "Ability to handle unexpected inputs", "Speed of processing", "Database size", "User interface quality", 0],
+["Ethical AI focuses on", "Responsible use of AI", "Faster hardware", "Data compression", "Software licensing", 0],
+["Which is an example of harmful bias?", "Rejecting qualified candidates unfairly", "Increasing accuracy", "Better predictions", "Improved efficiency", 0],
+["Which is a trustworthiness principle?", "Fairness", "Transparency", "Accountability", "All of the above", 3],
+["Accountability in AI means", "Responsibility for AI outcomes", "Faster models", "Better storage", "Larger datasets", 0],
+["Adversarial attacks are designed to", "Fool machine learning models", "Improve model accuracy", "Increase storage", "Improve visualization", 0],
+["Evasion attacks occur", "During model deployment", "During model training only", "During data storage", "During visualization", 0],
+["Data poisoning attacks target", "Training data", "Hardware", "Dashboards", "Storage devices", 0],
+["A cognitive system architecture generally starts with", "Data Collection", "Visualization", "Reporting", "Sales", 0],
+["Which layer analyzes data and generates insights?", "Analytics Layer", "Security Layer", "Network Layer", "Hardware Layer", 0],
+["AI models are usually placed in", "Analytics Layer", "Power Supply Layer", "Cooling Layer", "Storage Rack", 0],
+["The final output of a cognitive system is", "Decision Support", "Database Backup", "Compression", "Networking", 0],
+["A use case should begin with", "Business Problem", "Algorithm Choice", "Programming Language", "Database Design", 0],
+["Which is most important before building an AI solution?", "Understand business requirements", "Select neural network", "Buy GPU", "Create dashboard", 0],
+["A Cognitive Garage is mainly used for", "Co-creation and innovation", "Data storage", "Security testing", "Deployment only", 0],
+["During solution scoping, which is defined?", "Business goals", "Architecture", "Deliverables", "All of the above", 3],
+["Which document often contains business use cases?", "RFP (Request for Proposal)", "Invoice", "Attendance Sheet", "Payroll", 0],
+["Proof of Concept (PoC) is used to", "Validate feasibility", "Replace production system", "Store data", "Compress files", 0],
+["Pilot implementation is done to", "Test solution on limited scale", "Replace all systems immediately", "Increase storage", "Create reports", 0],
+["AI adoption can fail due to", "Poor data quality", "Lack of business support", "Bias in data", "All of the above", 3],
+["Which is a common implementation challenge?", "Data Bias", "Runtime Constraints", "Integration Issues", "All of the above", 3],
+["Explainable AI is important because", "Users trust decisions more easily", "Models become smaller", "Databases become faster", "Costs disappear", 0],
+["Which industry commonly uses explainable AI?", "Healthcare", "Banking", "Insurance", "All of the above", 3],
+["AI Ethics is concerned with", "Fair and responsible AI use", "Faster CPUs", "Data compression", "Cloud storage", 0],
+["Which of the following is NOT an ethical concern?", "Bias", "Privacy", "Fairness", "Screen Resolution", 3],
+["Privacy in AI refers to", "Protection of personal data", "Faster processing", "More storage", "Better graphics", 0],
+["Which factor improves trust in AI?", "Transparency", "Explainability", "Fairness", "All of the above", 3],
+["End-to-end AI projects generally follow", "Business Understanding → Data → Model → Deployment", "Deployment → Data → Model", "Dashboard → Database → Hardware", "Hardware → Software → Storage", 0],
+["Model deployment means", "Making model available for real-world use", "Training model", "Collecting data", "Cleaning data", 0],
+["Monitoring after deployment is important because", "Model performance can change over time", "Storage decreases", "Hardware disappears", "Dashboards stop working", 0],
+["Which phase comes after deployment?", "Monitoring and Maintenance", "Data Collection", "Requirement Gathering", "Use Case Identification", 0],
+["The ultimate goal of a cognitive solution is", "Business Value Creation", "Data Collection Only", "Model Training Only", "Dashboard Design Only", 0],
+["Which of the following best represents a complete AI solution?", "Data + Models + Deployment + Business Process", "Data only", "Model only", "Dashboard only", 0],
+["Successful AI projects require", "Business Team", "Data Team", "Technology Team", "All of the above", 3],
+["Trustworthy AI should be", "Fair", "Transparent", "Robust", "All of the above", 3],
+["A business use case describes", "A problem to be solved", "A programming language", "A database table", "A network protocol", 0],
+["Which stage directly generates business impact?", "Deployment and Adoption", "Data Collection", "Feature Selection", "Data Cleaning", 0]
+    ];
+
+    let currentQuestion = 0;
+    let userAnswers = new Array(quizData.length).fill(null); 
+    let answered = false;
+
+    const questionEl = document.getElementById('question');
+    const optionsEl = document.getElementById('options');
+    const progressEl = document.getElementById('progress');
+    const explanationEl = document.getElementById('explanation');
+    const nextBtn = document.getElementById('next-btn');
+    const prevBtn = document.getElementById('prev-btn');
+    const quizBlock = document.getElementById('quiz-block');
+    const resultsPage = document.getElementById('results-page');
+
+    function loadQuestion() {
+        answered = false;
+        explanationEl.style.display = 'none';
+        explanationEl.innerHTML = '';
+        
+        prevBtn.style.display = (currentQuestion > 0) ? 'block' : 'none';
+        nextBtn.innerText = (currentQuestion === quizData.length - 1) ? "Finish Quiz" : "Next Question";
+
+        const qData = quizData[currentQuestion];
+        progressEl.innerText = `Question ${currentQuestion + 1} of ${quizData.length}`;
+        questionEl.innerText = qData[0];
+        
+        optionsEl.innerHTML = '';
+        
+        // Loop dynamic options length (exclude question [0] and answer index [last])
+        const options = qData.slice(1, -1);
+        for(let i = 0; i < options.length; i++) {
+            const li = document.createElement('li');
+            li.innerHTML = `<strong>${String.fromCharCode(65 + i)}.</strong> ${options[i]}`;
+            li.onclick = () => selectOption(i, li);
+            optionsEl.appendChild(li);
+        }
+
+        if(userAnswers[currentQuestion] !== null) {
+            restoreState(userAnswers[currentQuestion]);
+        } else {
+            nextBtn.style.display = 'none';
+        }
+    }
+
+    function selectOption(selectedIndex, element) {
+        if(answered) return;
+        userAnswers[currentQuestion] = selectedIndex;
+        restoreState(selectedIndex);
+    }
+
+    function restoreState(selectedIndex) {
+        answered = true;
+        const qData = quizData[currentQuestion];
+        const correctIndex = qData[qData.length - 1]; // Correct index is always last item
+        const allOptions = optionsEl.children;
+        const correctLetter = String.fromCharCode(65 + correctIndex);
+        const correctText = qData[correctIndex + 1];
+
+        for(let i = 0; i < allOptions.length; i++) {
+            allOptions[i].classList.add('disabled');
+            if(i === correctIndex) allOptions[i].classList.add('correct');
+        }
+
+        if(selectedIndex === correctIndex) {
+            explanationEl.style.borderLeftColor = "var(--success-border)";
+            explanationEl.style.background = "var(--success-bg)";
+            explanationEl.innerHTML = `<span class="label" style="color: var(--success-border);">Correct!</span>`;
+            explanationEl.style.display = 'block';
+        } else {
+            allOptions[selectedIndex].classList.add('wrong');
+            explanationEl.style.borderLeftColor = "var(--error-border)";
+            explanationEl.style.background = "var(--info-bg)";
+            explanationEl.innerHTML = `
+                <span class="label" style="color: var(--error-border);">Incorrect</span> 
+                The correct answer is <strong>Option ${correctLetter}</strong>: <br>
+                <span class="correct-text">${correctText}</span>
+            `;
+            explanationEl.style.display = 'block';
+        }
+        nextBtn.style.display = 'block';
+    }
+
+    function nextQuestion() {
+        if(currentQuestion < quizData.length - 1) {
+            currentQuestion++;
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function prevQuestion() {
+        if (currentQuestion > 0) {
+            currentQuestion--;
+            loadQuestion();
+        }
+    }
+
+    function showResults() {
+        quizBlock.style.display = 'none';
+        resultsPage.style.display = 'block';
+        
+        let correct = 0, incorrect = 0, attempted = 0;
+
+        const paletteEl = document.getElementById('palette');
+        paletteEl.innerHTML = '';
+
+        for(let i = 0; i < quizData.length; i++) {
+            const correctIndex = quizData[i][quizData[i].length - 1];
+            const userAnswer = userAnswers[i];
+            
+            const node = document.createElement('div');
+            node.className = 'q-node';
+            node.innerText = i + 1;
+            node.onclick = () => jumpToQuestion(i);
+
+            if(userAnswer !== null) {
+                attempted++;
+                if(userAnswer === correctIndex) {
+                    correct++;
+                    node.classList.add('correct');
+                } else {
+                    incorrect++;
+                    node.classList.add('incorrect');
+                }
+            }
+            paletteEl.appendChild(node);
+        }
+
+        document.getElementById('stat-attempted').innerText = attempted;
+        document.getElementById('stat-correct').innerText = correct;
+        document.getElementById('stat-incorrect').innerText = incorrect;
+        document.getElementById('stat-unattempted').innerText = quizData.length - attempted;
+    }
+
+    function jumpToQuestion(index) {
+        currentQuestion = index;
+        resumeQuiz();
+    }
+
+    function resumeQuiz() {
+        resultsPage.style.display = 'none';
+        quizBlock.style.display = 'block';
+        loadQuestion();
+    }
+
+    // Init
+    loadQuestion();
+</script>
+</body>
+</html>
